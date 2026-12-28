@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柏悦物流｜三业务智能报价计算器</title>
+<style>
+:root{--blue:#1769aa;--deep:#123e67;--sky:#eaf5ff;--gold:#d6a84f;--ink:#23364a;--muted:#6d7f91;--line:#dce7f1;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#eaf5ff,#f7fbff 55%,#fff);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,#145b96,#2688c8);color:white;padding:28px max(20px,calc((100% - 1120px)/2));}
+header h1{margin:0 0 8px;font-size:26px}header p{margin:0;color:#e5f3ff;font-size:14px}
+main{max-width:1120px;margin:24px auto;padding:0 18px 50px}.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tab{border:1px solid #c7dced;background:white;color:var(--deep);padding:12px 18px;border-radius:12px;cursor:pointer;font-weight:650}
+.tab.active{background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 5px 14px #1769aa30}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 8px 26px #1a5b8c0c}
+.panel h2{font-size:18px;margin:0 0 16px;color:var(--deep)}.sub{color:var(--muted);font-size:13px;margin:-8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:13px;color:#52677b;font-weight:600}
+input,select{width:100%;border:1px solid #ccdbe8;border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);background:#fff;outline:none}input:focus,select:focus{border-color:#2688c8;box-shadow:0 0 0 3px #2688c81c}
+input[type=checkbox]{width:auto}.check{display:flex;align-items:center;gap:8px;padding-top:25px;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.primary,.secondary{border:0;border-radius:11px;padding:12px 20px;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#edf5fb;color:var(--deep)}
+.result{background:linear-gradient(120deg,#f2f8ff,#fff);border:1px solid #d6e8f7;border-radius:16px;padding:20px}.total{font-size:34px;color:var(--deep);font-weight:800;margin:4px 0 14px}.total small{font-size:14px;color:var(--muted);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #e8eef4}th{color:#60758a;font-weight:650}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}.note{background:#fff8e9;border:1px solid #f2dfb8;color:#775b25;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;margin-top:14px}
+.hidden{display:none!important}.pill{display:inline-block;background:#eaf4fc;color:#1769aa;padding:4px 9px;border-radius:20px;font-size:12px;margin-right:6px}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}header h1{font-size:22px}.panel{padding:16px}}@media(max-width:480px){.grid{grid-template-columns:1fr}.total{font-size:28px}}
+body.customer-mode #quoteMeta .actions, body.customer-mode .tabs, body.customer-mode .service, body.customer-mode .note {display:none!important}
+body.customer-mode header p{display:none}
+body.customer-mode #quoteMeta{border:0;box-shadow:none;padding:0}
+body.customer-mode #quoteMeta h2{display:none}
+body.customer-mode #quoteMeta .grid{grid-template-columns:repeat(3,1fr)}
+body.customer-mode #customerTerms{display:block!important}
+body.customer-mode #quoteHeading{display:block!important;margin-bottom:12px}
+body.customer-mode .result .note{display:none!important}
+@media print{body{background:white}.tabs,.actions,header p{display:none}.panel{box-shadow:none;break-inside:avoid}header{background:white;color:#123e67;padding:10px 0}main{margin:0;max-width:none}}
+</style></head><body>
+<header><h1>柏悦物流｜三业务智能报价计算器</h1><p>选择业务类型，填写货物与操作信息，自动计算费用并生成客户报价明细</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="drop">一件代发</button><button class="tab" data-tab="transfer">海外仓中转</button><button class="tab" data-tab="return">亚马逊退货</button>
+</div>
+<section id="drop" class="service">
+<div class="panel"><h2>01｜基础信息与出库操作</h2><p class="sub">按原报价表收费标准计算；重量按单件产品最小销售单位填写。</p>
+<div class="grid">
+<div class="field"><label>订单处理方式</label><select id="d_method"><option value="own">使用柏悦物流</option><option value="platform">使用平台物流面单（客户提供）</option></select></div>
+<div class="field"><label>单件计费重量（lbs）</label><input id="d_weight" type="number" min="0" step=".01" value="2"></div>
+<div class="field"><label>产品件数</label><input id="d_qty" type="number" min="0" value="1"></div>
+<div class="field"><label>快递袋数量</label><input id="d_bag" type="number" min="0" value="0"></div>
+<div class="field"><label>装箱数量</label><input id="d_pack" type="number" min="0" value="0"></div>
+<div class="field"><label>中转货转一件代发箱数</label><input id="d_transfer" type="number" min="0" value="0"></div>
+<div class="field"><label>拦截票数（已生成波次、出库前）</label><input id="d_stop" type="number" min="0" value="0"></div>
+</div></div>
+<div class="panel"><h2>02｜入库与仓储</h2><div class="grid">
+<div class="field"><label>海运柜型</label><select id="d_container"><option value="0">不适用</option><option value="250">20GP｜$250/柜</option><option value="450">40GP/HQ｜$450/柜</option><option value="500">45HQ｜$500/柜</option></select></div>
+<div class="field"><label>柜数</label><input id="d_contqty" type="number" min="0" value="0"></div>
+<div class="field"><label>散托入库托数</label><input id="d_palletin" type="number" min="0" value="0"></div>
+<div class="field"><label>快递散箱入库箱数</label><input id="d_cartonin" type="number" min="0" value="0"></div>
+<div class="field"><label>SKU种类数（超过5种计费）</label><input id="d_sku" type="number" min="0" value="0"></div>
+<div class="field"><label>混装产品清点数量</label><input id="d_mix" type="number" min="0" value="0"></div>
+<div class="field"><label>仓储计费体积（CBM）</label><input id="d_cbm" type="number" min="0" step=".01" value="0"></div>
+<div class="field"><label>仓储天数</label><input id="d_days" type="number" min="0" value="0"></div>
+<div class="field"><label>是否属于退货重新上架（无免费期）</label><select id="d_restock"><option value="0">否（正常一件代发）</option><option value="1">是</option></select></div>
+</div><div class="note">一件代发正常库存0–30天免仓租；退货重新上架从重新上架日起计费、无免费期。批量转走不享受免租优惠。该页面按填写的仓储天数估算，特殊库龄/批量转走情况请人工核实。</div></div>
+<div class="panel"><h2>03｜增值服务</h2><div class="grid">
+<div class="field"><label>FBA转运打托（托）</label><input id="d_fba_pallet" type="number" min="0" value="0"></div>
+<div class="field"><label>FBA贴标/换标（张）</label><input id="d_fba_label" type="number" min="0" value="0"></div>
+<div class="field"><label>FBA转运出库（托）</label><input id="d_fba_out" type="number" min="0" value="0"></div>
+<div class="field"><label>拍照（张）</label><input id="d_photo" type="number" min="0" value="0"></div>
+<div class="field"><label>订单异常处理（单）</label><input id="d_exception" type="number" min="0" value="0"></div>
+<div class="field"><label>退货处理（件）</label><input id="d_return" type="number" min="0" value="0"></div>
+<div class="field"><label>滞销货物销毁（箱）</label><input id="d_destroy" type="number" min="0" value="0"></div>
+</div><div class="note">FBA转运卡车费、纸箱包材费按时价/实际情况单独确认，未计入自动合计。</div></div>
+</section>
+<section id="transfer" class="service hidden">
+<div class="panel"><h2>01｜仓储费用</h2><p class="sub">中转仓储：第1–7天免费，之后按CBM/天分段累进计费。</p><div class="grid">
+<div class="field"><label>计费体积（CBM）</label><input id="t_cbm" type="number" min="0" step=".01" value="1"></div>
+<div class="field"><label>入仓至出库计费天数</label><input id="t_days" type="number" min="0" value="30"></div>
+<div class="field"><label>单次同一进仓编号出库箱数</label><input id="t_boxes" type="number" min="0" value="20"></div>
+</div><div class="note">仓储起止：卡派按BOL提取日期；快递按交车日期。仓储费按超过7天部分分段累进计算。</div></div>
+<div class="panel"><h2>02｜贴标与出库</h2><div class="grid">
+<div class="field"><label>标签对应方式</label><select id="t_match"><option value="0">不对应贴（同编号货物相同）</option><option value="1">对应贴（货物不同/分多个亚马逊仓）</option></select></div>
+<div class="field"><label>FBA外箱标签张数（至少每箱2张）</label><input id="t_labels" type="number" min="0" value="40"></div>
+<div class="field"><label>是否UPS/FedEx派送</label><select id="t_ups"><option value="0">否</option><option value="1">是</option></select></div>
+<div class="field"><label>更换SKU开箱数量（箱）</label><input id="t_open" type="number" min="0" value="0"></div>
+<div class="field"><label>SKU标签数量（个）</label><input id="t_skulabel" type="number" min="0" value="0"></div>
+<div class="field"><label>挑货数量（箱）</label><input id="t_pick" type="number" min="0" value="0"></div>
+<div class="field"><label>UPS快递面单张数</label><input id="t_upslabels" type="number" min="0" value="0"></div>
+<div class="field"><label>UPS交车箱数</label><input id="t_upsboxes" type="number" min="0" value="0"></div>
+<div class="field"><label>亚马逊自提打托数量（托）</label><input id="t_pallet" type="number" min="0" value="0"></div>
+</div></div>
+<div class="panel"><h2>03｜扣货与弃货</h2><div class="grid">
+<div class="field"><label>扣货场景</label><select id="t_holdtype"><option value="0">不扣货</option><option value="50">已装柜直发改暂存（最低$50/票）</option><option value="200">唛头已写目的仓且FBA标签已贴（最低$200/票）</option></select></div>
+<div class="field"><label>同一进仓编号总箱数（扣货计费）</label><input id="t_holdboxes" type="number" min="0" value="0"></div>
+<div class="field"><label>弃货箱数</label><input id="t_abandon" type="number" min="0" value="0"></div>
+</div><div class="note">扣货费按$1/箱，分别适用最低$50/票或$200/票；两种场景不可混用。扣货产生的实际仓储费需另计。报价表收费项目行与备注描述存在最低消费口径差异，正式报价前请核对具体场景。</div></div>
+</section>
+<section id="return" class="service hidden">
+<div class="panel"><h2>01｜退仓货物与仓储</h2><div class="grid">
+<div class="field"><label>退仓货物托数（不足1托按1托）</label><input id="r_pallets" type="number" min="0" step=".1" value="1"></div>
+<div class="field"><label>仓储天数</label><input id="r_days" type="number" min="0" value="30"></div>
+<div class="field"><label>同一退仓编号出库箱数</label><input id="r_boxes" type="number" min="0" value="10"></div>
+</div><div class="note">仓储费按托/天分段累进；不足一托按一托计费。卡派按BOL提取日期，快递按交车日期。</div></div>
+<div class="panel"><h2>02｜贴标与出库操作</h2><div class="grid">
+<div class="field"><label>标签对应方式</label><select id="r_match"><option value="0">不对应贴（同编号货物相同）</option><option value="1">对应贴（货物不同/分多个亚马逊仓）</option></select></div>
+<div class="field"><label>外箱标签张数（至少每箱2张）</label><input id="r_labels" type="number" min="0" value="20"></div>
+<div class="field"><label>UPS/FedEx面单张数</label><input id="r_shiplabels" type="number" min="0" value="0"></div>
+<div class="field"><label>UPS交车箱数</label><input id="r_upsboxes" type="number" min="0" value="0"></div>
+<div class="field"><label>更换SKU开箱数量（箱）</label><input id="r_open" type="number" min="0" value="0"></div>
+<div class="field"><label>SKU标签数量（个）</label><input id="r_skulabel" type="number" min="0" value="0"></div>
+<div class="field"><label>挑货数量（箱）</label><input id="r_pick" type="number" min="0" value="0"></div>
+<div class="field"><label>亚马逊卡车出库打托数量</label><input id="r_outpallet" type="number" min="0" value="0"></div>
+</div></div>
+<div class="panel"><h2>03｜增值服务</h2><div class="grid">
+<div class="field"><label>入仓包裹数量</label><input id="r_inbound" type="number" min="0" value="0"></div>
+<div class="field"><label>清点货物个数</label><input id="r_count" type="number" min="0" value="0"></div>
+<div class="field"><label>整理成箱数量</label><input id="r_rebox" type="number" min="0" value="0"></div>
+<div class="field"><label>纸箱包材数量</label><input id="r_carton" type="number" min="0" value="0"></div>
+<div class="field"><label>换塑料袋数量</label><input id="r_bag" type="number" min="0" value="0"></div>
+<div class="field"><label>外观检查数量</label><input id="r_check" type="number" min="0" value="0"></div>
+<div class="field"><label>代买样品链接数量（最多5个基础价）</label><input id="r_samplelinks" type="number" min="0" value="0"></div>
+</div></div>
+<div class="panel"><h2>04｜亚马逊仓卡车派送（美西）</h2><div class="grid">
+<div class="field"><label>目的仓代码</label><select id="r_dest"><option value="0">不选择 / 不计卡车费</option><option value="45">ONT8 / LAX9 / LGB8 — $45/托</option><option value="55">SBD1 / KRB4 / KRB1 — $55/托</option><option value="85">GYR3 / SMF3 / LAS1 — $85/托</option><option value="95">GYR2 / SCK4 / VGT2 — $95/托</option><option value="95">MIT2 / GEU3 — $95/托</option><option value="110">GEU2 — $110/托</option><option value="250">PSC2 — $250/托</option><option value="180">ABQ2 — $180/托</option></select></div>
+<div class="field"><label>卡车派送托数</label><input id="r_truckpallet" type="number" min="0" value="0"></div>
+</div><div class="note">卡车派送费按报价表所列美西目的仓计价。托盘参考尺寸1m×1m，每托重量不超过1000lb（约450kg）；超规或其他目的仓请单独确认。</div></div>
+</section>
+
+<div class="panel" id="quoteMeta">
+  <h2>销售报价信息</h2>
+  <div class="grid">
+    <div class="field"><label>客户名称</label><input id="customerName" placeholder="请输入客户/公司名称"></div>
+    <div class="field"><label>报价编号</label><input id="quoteNo"></div>
+    <div class="field"><label>报价日期</label><input id="quoteDate" type="date"></div>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="internalView">内部核价视图</button>
+    <button class="secondary" id="customerView">客户报价视图</button>
+  </div>
+</div>
+
+<div class="panel result"><h2>报价计算结果</h2><div class="total" id="total">$0.00 <small>USD</small></div><div id="quoteHeading" class="hidden"></div><div id="breakdown"><p class="sub">填写项目后点击“计算报价”。</p></div><div id="customerTerms" class="hidden"></div>
+<div class="actions"><button class="primary" id="calc">计算报价</button><button class="secondary" id="print">打印 / 保存为PDF</button><button class="secondary" id="exportQuote">导出客户报价单</button><button class="secondary" id="reset">重置当前业务</button></div>
+<div class="note">本工具按已提供的三份报价表录入规则计算，不能替代正式报价审核。未列入固定费率的卡车运费、包材、超长超重、定制操作等不自动估价。原始报价文件有效期可能已过，正式对客报价前请确认最新价格。</div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id), v=id=>Math.max(0,Number($(id)?.value||0)), money=n=>'$'+n.toFixed(2);
+let active='drop', rows=[];
+function add(name,qty,rate,unit='项'){let amount=qty*rate;if(amount>0)rows.push({name,qty,rate,unit,amount});}
+function tier(days,breaks){let total=0,prev=0;for(const [end,rate] of breaks){let span=Math.max(0,Math.min(days,end)-prev);total+=span*rate;prev=end;if(days<=end)break;}if(days>prev)total+=(days-prev)*breaks[breaks.length-1][1];return total;}
+function calcDrop(){
+rows=[];let w=v('d_weight'),q=v('d_qty'),method=$('d_method').value,rate=0;
+if(method==='own')rate=w<=1?.6:w<=10?.8:w<=22?1:w<=44?2.3:w<=70?3.5:w<=100?4.5:w<=150?5.5:10;
+else rate=w<=1?1:w<=5?1.2:w<=10?2:w<=22?4:w<=44?5:w<=70?6:w<=100?9:w<=150?12:16.5;
+add(method==='own'?'订单操作费（使用柏悦物流）':'订单操作费（平台面单）',q,rate,'件');
+add('海运整柜卸货费',v('d_contqty'),v('d_container'),'柜');add('散托入库',v('d_palletin'),15,'托');add('快递散箱入库',v('d_cartonin'),2,'箱');
+add('多SKU分拣费',Math.max(0,v('d_sku')-5),8,'新增SKU种类');add('混装清点费',v('d_mix'),.3,'个');
+add('快递袋打包费',v('d_bag'),.3,'个');add('装箱费',v('d_pack'),1,'个');add('中转货转一件代发调拨费',v('d_transfer'),2.5,'箱');add('拦截费',v('d_stop'),5,'票');
+let days=v('d_days'),cbm=v('d_cbm'),free=$('d_restock').value==='1'?0:30;
+let storageDays=Math.max(0,days-free), storage=tier(storageDays,[[60,.6],[150,.8],[330,1.6],[Infinity,3.2]]);
+add('仓储费（按库龄阶梯估算）',cbm,storage,'CBM×周期费');
+add('FBA转运打托',v('d_fba_pallet'),15,'托');add('FBA贴标/换标',v('d_fba_label'),.5,'张');add('FBA转运出库',v('d_fba_out'),15,'托');
+add('拍照费',v('d_photo'),.5,'张');add('订单异常处理费',v('d_exception'),10,'单');add('退货处理费',v('d_return'),10,'件');add('滞销货物销毁',v('d_destroy'),5,'箱');
+}
+function calcTransfer(){
+rows=[];let days=v('t_days'),cbm=v('t_cbm'),storage=tier(Math.max(0,days-7),[[23,.8],[53,1],[83,1.5],[Infinity,2]]);
+add('仓储费（免7天后分段）',cbm,storage,'CBM×周期费');
+let boxes=v('t_boxes'),match=Number($('t_match').value),lr=boxes>=21?(match?1:.5):boxes>=6?(match?1.5:1): (match?2:1.5);
+let labels=Math.max(v('t_labels'),boxes>0?boxes*2:0);add('FBA外箱贴标费',labels,lr,'张');
+add('UPS/FedEx面单费',$('t_ups').value==='1'?Math.max(v('t_upslabels'),boxes*2):0,.5,'张');
+add('出库分拣费',boxes,boxes>=21?1.5:2,'箱');
+add('更换SKU开箱费',v('t_open'),2,'箱');add('SKU标签费',v('t_skulabel'),.3,'个');add('挑货费',v('t_pick'),2,'箱');
+add('UPS交车费',v('t_upsboxes'),1,'箱');add('亚马逊自提打托费',v('t_pallet'),20,'托');
+let hold=Number($('t_holdtype').value);if(hold>0)add('扣货费（按最低消费）',1,Math.max(hold,v('t_holdboxes')),'票');
+add('弃货费',v('t_abandon'),5,'箱');
+}
+function calcReturn(){
+rows=[];let pallets=Math.ceil(v('r_pallets')),days=v('r_days'),storage=tier(days,[[30,1.5],[60,2],[90,3],[Infinity,4]]);
+add('仓储费（不足一托按一托）',pallets,storage,'托×周期费');
+let boxes=v('r_boxes'),match=Number($('r_match').value),lr=boxes>=21?(match?1:.5):boxes>=6?(match?1.5:1):(match?2:1.5);
+let labels=Math.max(v('r_labels'),boxes>0?boxes*2:0);add('外箱贴标费',labels,lr,'张');
+add('UPS/FedEx面单费',v('r_shiplabels'),.5,'张');add('UPS交车费',v('r_upsboxes'),1,'箱');
+add('更换SKU开箱费',v('r_open'),2,'箱');add('SKU标签费',v('r_skulabel'),.3,'个');add('挑货费',v('r_pick'),2,'箱');add('打托费',v('r_outpallet'),20,'托');
+add('入库费',v('r_inbound'),2,'包裹');add('清点费',v('r_count'),.3,'个');add('整理成箱费',v('r_rebox'),2,'箱');add('纸箱包材费',v('r_carton'),5,'个');add('重新包装换塑料袋',v('r_bag'),.5,'个');add('检查包装外观',v('r_check'),2,'个');
+let links=v('r_samplelinks');if(links>0)add('代买样品操作费',1,30+Math.max(0,links-5)*5,'票');
+add('亚马逊仓卡车派送费',v('r_truckpallet'),Number($('r_dest').value),'托');
+}
+function render(){
+let total=rows.reduce((s,r)=>s+r.amount,0);$('total').innerHTML=money(total)+' <small>USD</small>';
+if(!rows.length){$('breakdown').innerHTML='<p class="sub">当前没有产生费用的项目。请检查输入数量。</p>';return}
+$('breakdown').innerHTML='<table><thead><tr><th>费用项目</th><th>数量</th><th>单价/计算方式</th><th>金额（USD）</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.name}</td><td>${r.qty} ${r.unit}</td><td>${r.unit==='周期费'?'分段累进':money(r.rate)+' / '+r.unit}</td><td>${money(r.amount)}</td></tr>`).join('')+`</tbody><tfoot><tr><th colspan="3">报价合计</th><th>${money(total)}</th></tr></tfoot></table>`;
+}
+function calculate(){if(active==='drop')calcDrop();if(active==='transfer')calcTransfer();if(active==='return')calcReturn();render()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.service').forEach(x=>x.classList.toggle('hidden',x.id!==active));calculate()}));
+$('calc').onclick=calculate;$('print').onclick=()=>{calculate();window.print()};
+$('reset').onclick=()=>{document.querySelectorAll('#'+active+' input').forEach(x=>x.value=x.defaultValue);document.querySelectorAll('#'+active+' select').forEach(x=>x.selectedIndex=0);calculate()};
+document.querySelectorAll('input,select').forEach(x=>x.addEventListener('change',calculate));
+
+// 销售工作台：报价编号、日期、视图与客户报价导出
+function makeQuoteNo(){
+ const d=new Date(), pad=n=>String(n).padStart(2,'0');
+ return 'BY-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes());
+}
+$('quoteNo').value=makeQuoteNo();
+$('quoteDate').value=new Date().toISOString().slice(0,10);
+let currentView='internal';
+function serviceName(){return active==='drop'?'一件代发':active==='transfer'?'海外仓中转':'亚马逊退货';}
+function quoteMeta(){return {customer:$('customerName').value.trim()||'客户名称待填写',no:$('quoteNo').value.trim()||makeQuoteNo(),date:$('quoteDate').value||new Date().toISOString().slice(0,10),service:serviceName()};}
+function setView(view){
+ currentView=view;document.body.classList.toggle('customer-mode',view==='customer');
+ $('internalView').classList.toggle('primary',view==='internal');
+ $('customerView').classList.toggle('primary',view==='customer');
+ if(view==='customer') renderCustomerHeader(); else $('quoteHeading').innerHTML='';
+}
+function renderCustomerHeader(){
+ const m=quoteMeta(), total=rows.reduce((s,r)=>s+r.amount,0);
+ $('quoteHeading').innerHTML=`<div style="border-bottom:2px solid #1769aa;padding-bottom:14px;margin-bottom:14px">
+ <div style="font-size:22px;font-weight:800;color:#123e67">柏悦物流｜客户报价单</div>
+ <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:14px">
+ <div>客户名称：<b>${escapeHtml(m.customer)}</b></div><div>报价编号：<b>${escapeHtml(m.no)}</b></div>
+ <div>报价日期：${escapeHtml(m.date)}</div><div>业务类型：${escapeHtml(m.service)}</div></div></div>`;
+ $('customerTerms').innerHTML=`<div style="margin-top:18px;font-size:13px;color:#53687c;line-height:1.8">
+ <b>报价说明</b><br>1. 本报价以双方确认的货物信息及服务需求为基础。<br>2. 未列明或需按实际情况确认的费用，以双方最终确认为准。<br>3. 实际执行价格及服务安排以正式确认的报价和业务约定为准。<br><div style="margin-top:18px">柏悦物流</div></div>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function customerQuoteHtml(){
+ const m=quoteMeta(), total=rows.reduce((s,r)=>s+r.amount,0);
+ const lines=rows.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${r.qty} ${escapeHtml(r.unit)}</td><td>${money(r.rate)}</td><td>${money(r.amount)}</td></tr>`).join('');
+ return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>柏悦物流客户报价单-${escapeHtml(m.no)}</title>
+ <style>body{font-family:Arial,"Microsoft YaHei",sans-serif;color:#23364a;max-width:900px;margin:40px auto;padding:0 24px}
+ h1{color:#123e67;font-size:25px;border-bottom:3px solid #1769aa;padding-bottom:16px}
+ .meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 30px}
+ table{width:100%;border-collapse:collapse}th,td{padding:13px 10px;border-bottom:1px solid #dce7f1;text-align:left}
+ th{background:#eef6fc;color:#315675}td:last-child,th:last-child{text-align:right}
+ .total{text-align:right;font-size:23px;font-weight:bold;color:#123e67;margin-top:22px}
+ .terms{font-size:13px;line-height:1.9;color:#53687c;margin-top:38px}
+ @media print{body{margin:15mm auto}}</style></head><body>
+ <h1>柏悦物流｜客户报价单</h1><div class="meta"><div>客户名称：<b>${escapeHtml(m.customer)}</b></div><div>报价编号：<b>${escapeHtml(m.no)}</b></div><div>报价日期：${escapeHtml(m.date)}</div><div>业务类型：${escapeHtml(m.service)}</div></div>
+ <table><thead><tr><th>费用项目</th><th>数量</th><th>单价（USD）</th><th>金额（USD）</th></tr></thead><tbody>${lines}</tbody></table>
+ <div class="total">报价合计：${money(total)} USD</div>
+ <div class="terms"><b>报价说明</b><br>1. 本报价以双方确认的货物信息及服务需求为基础。<br>2. 未列明或需按实际情况确认的费用，以双方最终确认为准。<br>3. 实际执行价格及服务安排以正式确认的报价和业务约定为准。<br><br>柏悦物流</div></body></html>`;
+}
+$('internalView').onclick=()=>setView('internal');
+$('customerView').onclick=()=>{calculate();setView('customer');renderCustomerHeader();};
+$('exportQuote').onclick=()=>{
+ calculate();const blob=new Blob([customerQuoteHtml()],{type:'text/html;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=`柏悦客户报价单-${quoteMeta().no}.html`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+const oldPrint=$('print').onclick;
+$('print').onclick=()=>{calculate();if(currentView==='customer'){renderCustomerHeader();}window.print();};
+
+calculate();
+</script></body></html>
